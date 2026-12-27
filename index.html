@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08142f">
+<title>Jeopardy! — Doodlefuzzy</title>
+<style>
+  :root{
+    --bg:#08142f;--panel:#10244d;--panel2:#142e60;--tile:#17458d;
+    --tile2:#1d56a9;--gold:#ffcf4a;--gold2:#f3b92b;--cyan:#78d9ff;
+    --white:#f7f9ff;--muted:#aab8d5;--used:#343c4d;--usedText:#a3a9b5;
+    --green:#41c98b;--red:#ff7474;--line:rgba(255,255,255,.13);
+    --shadow:0 18px 50px rgba(0,0,0,.26);--radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{min-height:100%;background:var(--bg)}
+  body{margin:0;min-height:100vh;color:var(--white);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    background:radial-gradient(ellipse at 50% -20%,#1a3b78 0%,#0c1e43 40%,var(--bg) 78%); }
+  button,input,textarea{font:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+  .app{max-width:1500px;margin:0 auto;padding:24px clamp(14px,3vw,42px) 48px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:13px}
+  .brand-mark{width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,#ffe38c,#efad28);color:#152447;display:grid;place-items:center;font-size:25px;font-weight:1000;box-shadow:0 8px 24px #0005}
+  .brand h1{font-size:clamp(23px,3vw,34px);line-height:1;margin:0;font-weight:950;letter-spacing:.07em}
+  .brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.22em;text-transform:uppercase;margin-top:6px}
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);border-radius:11px;padding:10px 14px;background:#ffffff0b;color:var(--white);font-weight:750;transition:.16s ease}
+  .btn:hover{transform:translateY(-1px);background:#ffffff16;border-color:#ffffff40}
+  .btn.primary{background:var(--gold);border-color:var(--gold);color:#1b2b4a}
+  .btn.primary:hover{background:#ffdc76}
+  .btn.subtle{background:transparent}
+  .btn.danger{border-color:#ff747455;color:#ffaaaa}
+  .btn.small{padding:7px 10px;font-size:13px}
+  .scorebar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 22px}
+  .player{min-width:0;background:linear-gradient(145deg,#152f61,#102347);border:1px solid #ffffff16;border-radius:16px;padding:13px 15px;box-shadow:0 8px 22px #0002}
+  .player-top{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  .player-name{width:100%;min-width:0;color:#d9e5ff;background:transparent;border:0;border-bottom:1px dashed #ffffff38;padding:2px 0 5px;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  .player-name:focus{border-bottom-color:var(--gold);outline:0}
+  .score{font-variant-numeric:tabular-nums;font-size:clamp(24px,3vw,34px);font-weight:950;color:var(--gold);margin-top:5px;line-height:1.15}
+  .score-label{font-size:10px;color:var(--muted);letter-spacing:.18em;text-transform:uppercase;margin-top:4px}
+  .board-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:12px 0 14px;flex-wrap:wrap}
+  .eyebrow{font-size:11px;font-weight:900;color:var(--cyan);letter-spacing:.22em;text-transform:uppercase}
+  .board-head h2{margin:5px 0 0;font-size:clamp(25px,4vw,38px);letter-spacing:.015em}
+  .board-head p{margin:5px 0 0;color:var(--muted);font-size:14px}
+  .round-switch{display:flex;gap:7px;padding:5px;border:1px solid var(--line);border-radius:13px;background:#050d20a8}
+  .round-switch button{border:0;border-radius:9px;padding:10px 14px;background:transparent;color:var(--muted);font-weight:850}
+  .round-switch button.active{background:var(--gold);color:#142447}
+  .board-wrap{background:#050e22aa;border:1px solid #ffffff18;padding:10px;border-radius:19px;box-shadow:var(--shadow)}
+  .board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  .category{display:flex;align-items:center;justify-content:center;text-align:center;min-height:82px;padding:10px 7px;border-radius:10px;background:linear-gradient(145deg,#1a3b79,#122b5d);color:#fff;font-size:clamp(12px,1.35vw,18px);font-weight:950;letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere;box-shadow:inset 0 1px #ffffff25}
+  .tile{position:relative;display:grid;place-items:center;min-height:clamp(74px,10vw,112px);border:1px solid #ffffff20;border-radius:10px;background:linear-gradient(145deg,var(--tile2),var(--tile));color:var(--gold);font-size:clamp(22px,3vw,34px);font-weight:1000;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #07152e80;box-shadow:inset 0 1px #ffffff24,0 5px 12px #0002;transition:.16s}
+  .tile:not(:disabled):hover{transform:translateY(-2px);background:linear-gradient(145deg,#286ac5,#1e4d9d);border-color:#ffdc76}
+  .tile:disabled{background:linear-gradient(145deg,#424958,#303745);color:var(--usedText);border-color:#ffffff0d;cursor:default;text-shadow:none;box-shadow:none}
+  .tile .used-tag{font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:900}
+  .board-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:13px 5px 2px;color:var(--muted);font-size:12px}
+  .view{animation:appear .2s ease}
+  @keyframes appear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+  .question-shell{max-width:1000px;margin:20px auto;background:linear-gradient(150deg,#142c5c,#0d1d3d);border:1px solid #ffffff1a;border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
+  .question-top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:18px 22px;background:#ffffff08;border-bottom:1px solid var(--line)}
+  .question-meta{color:var(--cyan);font-size:12px;font-weight:900;letter-spacing:.16em;text-transform:uppercase}
+  .value-pill{background:var(--gold);color:#16264a;font-size:20px;font-weight:1000;padding:8px 14px;border-radius:10px;font-variant-numeric:tabular-nums}
+  .question-content{padding:clamp(25px,5vw,62px);text-align:center;min-height:250px;display:grid;align-content:center;gap:22px}
+  .question-content h2{margin:0;color:var(--gold);font-size:12px;letter-spacing:.24em;text-transform:uppercase}
+  .question-text{font-size:clamp(25px,4.4vw,46px);line-height:1.2;font-weight:800;white-space:pre-wrap;overflow-wrap:anywhere}
+  .answer-box{border-top:1px solid var(--line);padding-top:22px;margin-top:4px}
+  .answer-box h3{margin:0 0 12px;color:var(--green);font-size:12px;letter-spacing:.22em;text-transform:uppercase}
+  .answer-text{font-size:clamp(21px,3vw,32px);line-height:1.25;font-weight:750;white-space:pre-wrap;overflow-wrap:anywhere}
+  .question-actions{padding:0 22px 24px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+  .score-award{border-top:1px solid var(--line);padding:22px}
+  .score-award h3{text-align:center;margin:0 0 5px;font-size:18px}
+  .score-award .hint{text-align:center;color:var(--muted);font-size:12px;margin-bottom:16px}
+  .award-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .award-player{background:#ffffff08;border:1px solid var(--line);border-radius:13px;padding:12px}
+  .award-player strong{display:block;text-align:center;font-size:12px;color:#dbe6ff;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+  .award-buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .award-buttons button{padding:10px 5px;border:0;border-radius:9px;font-weight:950;font-size:14px}
+  .award-buttons .plus{background:#b4f0d4;color:#0c4930}
+  .award-buttons .minus{background:#ffd0d0;color:#672020}
+  .nobody-row{display:flex;justify-content:center;margin-top:13px}
+  .nobody{width:min(100%,400px);background:#ffffff10;border:1px solid #ffffff28;color:var(--white)}
+  .screen-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .empty-note{color:var(--muted);font-size:13px}
+  .modal-backdrop{position:fixed;inset:0;z-index:20;background:#020817d9;display:grid;place-items:center;padding:14px}
+  .modal{width:min(1100px,100%);max-height:min(92vh,1000px);overflow:auto;background:#0d1d3d;border:1px solid #ffffff24;border-radius:20px;box-shadow:0 30px 90px #0009}
+  .modal-head{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:17px 20px;position:sticky;top:0;background:#10254c;z-index:2;border-bottom:1px solid var(--line)}
+  .modal-head h2{margin:0;font-size:21px}
+  .modal-body{padding:18px 20px 24px}
+  .edit-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:17px}
+  .edit-tabs button{border:1px solid var(--line);background:#ffffff09;color:var(--muted);padding:9px 13px;border-radius:9px;font-weight:800}
+  .edit-tabs button.active{background:var(--gold);color:#142447;border-color:var(--gold)}
+  .field-label{display:block;color:#cad7f1;font-weight:800;font-size:12px;letter-spacing:.06em;margin-bottom:6px}
+  .edit-input,.edit-textarea{width:100%;background:#07142d;border:1px solid #ffffff24;border-radius:9px;color:var(--white);padding:10px 11px}
+  .edit-textarea{min-height:72px;resize:vertical;line-height:1.35}
+  .category-edit{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-bottom:18px}
+  .editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .q-editor{background:#ffffff08;border:1px solid var(--line);border-radius:13px;padding:12px;min-width:0}
+  .q-editor-head{display:flex;justify-content:space-between;gap:8px;color:var(--gold);font-size:12px;font-weight:900;margin-bottom:9px}
+  .q-editor .field-label{margin-top:7px}
+  .players-edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .modal-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:40;background:#f3f7ff;color:#12213d;border-radius:999px;padding:11px 18px;font-weight:850;box-shadow:0 8px 28px #0008;font-size:13px;max-width:calc(100% - 24px);text-align:center}
+  .hidden{display:none!important}
+  .footer{text-align:center;color:#7183a7;font-size:11px;margin:20px 0 0}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  @media(max-width:760px){
+    .app{padding:16px 10px 30px}.scorebar{gap:7px}.player{padding:10px}.score{font-size:23px}
+    .board-wrap{padding:6px}.board{gap:5px}.category{min-height:68px;padding:6px 3px;font-size:10px}.tile{min-height:67px;font-size:20px;border-radius:7px}
+    .award-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.category-edit{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .editor-grid{grid-template-columns:1fr}.question-shell{margin:10px 0}.question-top{padding:14px}
+    .scorebar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media(max-width:390px){.tile{font-size:17px;min-height:58px}.category{font-size:9px;min-height:60px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">J!</div>
+      <div><h1>JEOPARDY!</h1><small>Game night edition</small></div>
+    </div>
+    <div class="toolbar">
+      <button class="btn small" id="undoBtn" type="button" title="Undo the most recent score or used-question action" disabled>↶ Undo</button>
+      <button class="btn small" id="editBtn" type="button">✎ Edit game</button>
+      <button class="btn small" id="exportBtn" type="button">⇩ Export</button>
+      <button class="btn small" id="importBtn" type="button">⇧ Import</button>
+      <input id="importFile" type="file" accept="application/json,.json" class="hidden">
+      <button class="btn small danger" id="resetBtn" type="button">Reset game</button>
+      <button class="btn small" id="fullscreenBtn" type="button" title="Toggle full screen">⛶</button>
+    </div>
+  </header>
+
+  <section id="scorebar" class="scorebar" aria-label="Player scores"></section>
+
+  <main id="mainView" class="view"></main>
+  <div class="footer">Your game saves automatically in this browser. Use Export to keep a backup or move it to another device.</div>
+</div>
+<div id="modalRoot"></div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+  const STORAGE_KEY = "doodlefuzzy-jeopardy-game-v1";
+  const VALUES = [[100,200,300,500,1000],[200,400,600,1000,2000]];
+  const DEFAULTS = {
+    version: 1,
+    players: ["Player 1","Player 2","Player 3","Player 4"],
+    scores: [0,0,0,0],
+    boards: [0,1].map((b) => ({
+      title: b === 0 ? "BOARD 1" : "BOARD 2 · DOUBLE POINTS",
+      categories: ["CATEGORY 1","CATEGORY 2","CATEGORY 3","CATEGORY 4","CATEGORY 5"],
+      questions: Array.from({length:5}, (_,r) => Array.from({length:5}, (_,c) => ({
+        question: "", answer: "", used: false
+      })))
+    }))
+  };
+  let state = loadState();
+  let activeBoard = 0;
+  let current = null;
+  let answerShown = false;
+  let undoStack = [];
+  let editorBoard = 0;
+  let toastTimer = null;
+
+  function clone(obj){ return JSON.parse(JSON.stringify(obj)); }
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return clone(DEFAULTS);
+      const data = JSON.parse(raw);
+      if(!data || !Array.isArray(data.players) || !Array.isArray(data.scores) || !Array.isArray(data.boards) || data.boards.length !== 2) return clone(DEFAULTS);
+      const clean = clone(DEFAULTS);
+      clean.players = Array.from({length:4},(_,i)=>String(data.players[i] ?? `Player ${i+1}`).slice(0,32));
+      clean.scores = Array.from({length:4},(_,i)=>Number.isFinite(Number(data.scores[i])) ? Number(data.scores[i]) : 0);
+      clean.boards = clean.boards.map((def,b)=>{
+        const src = data.boards[b] || {};
+        def.title = String(src.title || def.title).slice(0,60);
+        def.categories = def.categories.map((v,c)=>String(src.categories?.[c] ?? v).slice(0,50));
+        def.questions = def.questions.map((row,r)=>row.map((q,c)=>{
+          const old = src.questions?.[r]?.[c] || {};
+          return {question:String(old.question ?? "").slice(0,3000),answer:String(old.answer ?? "").slice(0,3000),used:Boolean(old.used)};
+        }));
+        return def;
+      });
+      return clean;
+    }catch(e){ return clone(DEFAULTS); }
+  }
+  function saveState(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch(e){ notify("Browser storage is full or unavailable. Please export a backup."); }
+    updateUndoButton();
+  }
+  function notify(message){
+    const t = document.getElementById("toast");
+    t.textContent = message; t.classList.remove("hidden");
+    clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.add("hidden"),2300);
+  }
+  function safeText(value){
+    return String(value).replace(/[&<>"']/g, ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  }
+  function money(n){ return Number(n).toLocaleString("en-US"); }
+  function updateUndoButton(){
+    const b = document.getElementById("undoBtn");
+    b.disabled = undoStack.length === 0;
+    b.style.opacity = b.disabled ? ".45" : "1";
+  }
+  function snapshot(){ undoStack.push(clone(state)); if(undoStack.length>40) undoStack.shift(); updateUndoButton(); }
+  function undo(){
+    if(!undoStack.length) return;
+    state = undoStack.pop(); current = null; answerShown = false; saveState(); render();
+    notify("Last action undone.");
+  }
+
+  function renderScores(){
+    const root = document.getElementById("scorebar");
+    root.innerHTML = state.players.map((name,i)=>`
+      <div class="player">
+        <div class="player-top">
+          <label class="sr-only" for="player-name-${i}">Player ${i+1} name</label>
+          <input class="player-name" id="player-name-${i}" data-player="${i}" maxlength="32" value="${safeText(name)}" aria-label="Player ${i+1} name">
+        </div>
+        <div class="score" id="score-${i}">${money(state.scores[i])}</div>
+        <div class="score-label">POINTS</div>
+      </div>`).join("");
+    root.querySelectorAll(".player-name").forEach(input=>{
+      input.addEventListener("input", e=>{
+        const i = Number(e.target.dataset.player);
+        state.players[i] = e.target.value.slice(0,32);
+        try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(_){}
+        const labels = document.querySelectorAll(`[data-player-label="${i}"]`);
+        labels.forEach(el=>el.textContent=state.players[i] || `Player ${i+1}`);
+      });
+      input.addEventListener("blur", e=>{
+        const i=Number(e.target.dataset.player);
+        if(!state.players[i].trim()) state.players[i]=`Player ${i+1}`;
+        saveState(); renderScores();
+      });
+    });
+  }
+
+  function renderBoard(){
+    const b = state.boards[activeBoard];
+    const main = document.getElementById("mainView");
+    const rows = VALUES[activeBoard];
+    let html = `
+      <div class="board-head">
+        <div><div class="eyebrow">The game board</div><h2>${safeText(b.title)}</h2>
+          <p>${activeBoard===0 ? "Choose a category and point value." : "Double points round · Choose a category and point value."}</p>
+        </div>
+        <div class="round-switch" aria-label="Choose board">
+          <button type="button" data-board="0" class="${activeBoard===0?'active':''}">Board 1</button>
+          <button type="button" data-board="1" class="${activeBoard===1?'active':''}">Board 2 · Double</button>
+        </div>
+      </div>
+      <div class="board-wrap"><div class="board">`;
+    b.categories.forEach((cat,c)=>{ html += `<div class="category">${safeText(cat || `CATEGORY ${c+1}`)}</div>`; });
+    rows.forEach((value,r)=>{
+      for(let c=0;c<5;c++){
+        const used = b.questions[r][c].used;
+        html += `<button type="button" class="tile" data-row="${r}" data-col="${c}" ${used?'disabled aria-label="Used question"':''}>
+          ${used?'<span class="used-tag">USED</span>':money(value)}
+        </button>`;
+      }
+    });
+    html += `</div><div class="board-foot"><span>25 questions · ${activeBoard===0?'Regular points':'Double points'}</span><span>${b.questions.flat().filter(q=>q.used).length}/25 questions played</span></div></div>`;
+    main.innerHTML = html;
+    main.querySelectorAll("[data-board]").forEach(btn=>btn.addEventListener("click",()=>{activeBoard=Number(btn.dataset.board);renderBoard();}));
+    main.querySelectorAll(".tile:not(:disabled)").forEach(btn=>btn.addEventListener("click",()=>{
+      current={board:activeBoard,row:Number(btn.dataset.row),col:Number(btn.dataset.col)};
+      answerShown=false; renderQuestion();
+    }));
+  }
+
+  function renderQuestion(){
+    if(!current){renderBoard();return;}
+    const {board,row,col}=current;
+    const b=state.boards[board], q=b.questions[row][col], value=VALUES[board][row];
+    const playerButtons = state.players.map((name,i)=>`
+      <div class="award-player">
+        <strong data-player-label="${i}">${safeText(name || `Player ${i+1}`)}</strong>
+        <div class="award-buttons">
+          <button type="button" class="plus" data-player="${i}" data-delta="1" title="Award ${money(value)} points">+ ${money(value)}</button>
+          <button type="button" class="minus" data-player="${i}" data-delta="-1" title="Deduct ${money(value)} points">− ${money(value)}</button>
+        </div>
+      </div>`).join("");
+    document.getElementById("mainView").innerHTML = `
+      <div class="screen-actions">
+        <button type="button" class="btn subtle" id="backBoard">← Back to board</button>
+        <div class="round-switch"><button type="button" data-board="0" class="${board===0?'active':''}">Board 1</button><button type="button" data-board="1" class="${board===1?'active':''}">Board 2 · Double</button></div>
+      </div>
+      <section class="question-shell">
+        <div class="question-top">
+          <div class="question-meta">${safeText(b.categories[col] || `CATEGORY ${col+1}`)} · ${board===0?'BOARD 1':'BOARD 2'}</div>
+          <div class="value-pill">${money(value)} POINTS</div>
+        </div>
+        <div class="question-content">
+          <h2>Question</h2>
+          <div class="question-text">${safeText(q.question.trim() || "Your question goes here. Choose “Edit game” to add your question.")}</div>
+          ${answerShown?`<div class="answer-box"><h3>Correct answer</h3><div class="answer-text">${safeText(q.answer.trim() || "Your answer goes here. Choose “Edit game” to add your answer.")}</div></div>`:""}
+        </div>
+        <div class="question-actions">
+          ${answerShown?'<button type="button" class="btn" id="hideAnswer">Hide answer</button>':'<button type="button" class="btn primary" id="revealAnswer">Reveal answer</button>'}
+          <button type="button" class="btn" id="editThisQuestion">✎ Edit this question</button>
+        </div>
+        ${answerShown?`
+          <div class="score-award">
+            <h3>Who gets the points?</h3>
+            <div class="hint">Award or deduct the full ${money(value)} points. Choosing an action marks this question as used.</div>
+            <div class="award-grid">${playerButtons}</div>
+            <div class="nobody-row"><button type="button" class="btn nobody" id="nobodyBtn">Nobody gets points · Mark question used</button></div>
+          </div>`:""}
+      </section>`;
+    document.getElementById("backBoard").addEventListener("click",()=>{current=null;renderBoard();});
+    document.querySelectorAll("[data-board]").forEach(btn=>btn.addEventListener("click",()=>{activeBoard=Number(btn.dataset.board);current=null;renderBoard();}));
+    document.getElementById("revealAnswer")?.addEventListener("click",()=>{answerShown=true;renderQuestion();});
+    document.getElementById("hideAnswer")?.addEventListener("click",()=>{answerShown=false;renderQuestion();});
+    document.getElementById("editThisQuestion").addEventListener("click",()=>openEditor(board,{row,col}));
+    document.querySelectorAll(".award-buttons button").forEach(btn=>btn.addEventListener("click",()=>{
+      const i=Number(btn.dataset.player), sign=Number(btn.dataset.delta);
+      const who=state.players[i] || `Player ${i+1}`;
+      snapshot(); state.scores[i] += sign*value; state.boards[board].questions[row][col].used=true;
+      saveState(); current=null; answerShown=false; render();
+      notify(`${who}: ${sign>0?'+':'−'}${money(value)} points. Question marked used.`);
+    }));
+    document.getElementById("nobodyBtn")?.addEventListener("click",()=>{
+      snapshot();state.boards[board].questions[row][col].used=true;saveState();current=null;answerShown=false;render();
+      notify("No points awarded. Question marked used.");
+    });
+  }
+
+  function render(){ renderScores(); if(current) renderQuestion(); else renderBoard(); updateUndoButton(); }
+
+  function openEditor(board=activeBoard, focusCell=null){
+    editorBoard=board;
+    const root=document.getElementById("modalRoot");
+    root.innerHTML=`
+      <div class="modal-backdrop" id="modalBackdrop">
+        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+          <div class="modal-head"><h2 id="editorTitle">Edit your Jeopardy game</h2><button class="btn small" id="closeEditor" type="button" aria-label="Close editor">✕ Close</button></div>
+          <div class="modal-body">
+            <div class="edit-tabs">
+              <button type="button" data-edit-tab="0" class="${board===0?'active':''}">Board 1</button>
+              <button type="button" data-edit-tab="1" class="${board===1?'active':''}">Board 2 · Double</button>
+              <button type="button" data-edit-tab="players">Player names</button>
+            </div>
+            <div id="editorContent"></div>
+            <div class="modal-footer">
+              <span class="empty-note">Changes save automatically in this browser.</span>
+              <div><button type="button" class="btn" id="exportFromEditor">Export backup</button> <button type="button" class="btn primary" id="doneEditor">Done</button></div>
+            </div>
+          </div>
+        </section>
+      </div>`;
+    const close=()=>{root.innerHTML="";renderScores();if(current)renderQuestion();};
+    root.querySelector("#closeEditor").addEventListener("click",close);
+    root.querySelector("#doneEditor").addEventListener("click",close);
+    root.querySelector("#modalBackdrop").addEventListener("click",e=>{if(e.target.id==="modalBackdrop")close();});
+    root.querySelector("#exportFromEditor").addEventListener("click",exportGame);
+    root.querySelectorAll("[data-edit-tab]").forEach(btn=>btn.addEventListener("click",()=>{
+      const tab=btn.dataset.editTab;
+      if(tab==="players"){root.querySelectorAll("[data-edit-tab]").forEach(x=>x.classList.toggle("active",x===btn));renderPlayersEditor();}
+      else {editorBoard=Number(tab);root.querySelectorAll("[data-edit-tab]").forEach(x=>x.classList.toggle("active",x===btn));renderBoardEditor(focusCell);}
+    }));
+    renderBoardEditor(focusCell);
+  }
+
+  function renderPlayersEditor(){
+    const target=document.getElementById("editorContent");
+    target.innerHTML=`<p class="empty-note">Change the four player names. Scores are shown on the main game screen.</p>
+      <div class="players-edit">${state.players.map((name,i)=>`<div class="q-editor"><label class="field-label" for="edit-player-${i}">PLAYER ${i+1}</label><input class="edit-input" id="edit-player-${i}" maxlength="32" data-player-edit="${i}" value="${safeText(name)}"></div>`).join("")}</div>`;
+    target.querySelectorAll("[data-player-edit]").forEach(input=>input.addEventListener("input",e=>{
+      const i=Number(e.target.dataset.playerEdit);state.players[i]=e.target.value;saveState();renderScores();
+    }));
+  }
+
+  function renderBoardEditor(focusCell=null){
+    const target=document.getElementById("editorContent"), b=state.boards[editorBoard];
+    const values=VALUES[editorBoard];
+    let html=`<p class="empty-note">Enter category names, questions and answers. The point values are fixed; the second board is worth double. Used status is managed during play.</p>
+      <div class="category-edit">${b.categories.map((cat,c)=>`<div><label class="field-label" for="cat-${c}">CATEGORY ${c+1}</label><input class="edit-input" id="cat-${c}" maxlength="50" data-category="${c}" value="${safeText(cat)}"></div>`).join("")}</div>
+      <div class="editor-grid">`;
+    values.forEach((value,r)=>values.length && Array.from({length:5},(_,c)=>{
+      const q=b.questions[r][c];
+      html+=`<div class="q-editor" ${focusCell&&focusCell.row===r&&focusCell.col===c?'id="focus-question"':''}>
+        <div class="q-editor-head"><span>${safeText(b.categories[c]||`CATEGORY ${c+1}`)}</span><span>${money(value)} POINTS</span></div>
+        <label class="field-label" for="q-${r}-${c}">QUESTION</label>
+        <textarea class="edit-textarea" id="q-${r}-${c}" maxlength="3000" data-q="${r}-${c}" placeholder="Type the question here...">${safeText(q.question)}</textarea>
+        <label class="field-label" for="a-${r}-${c}">ANSWER</label>
+        <textarea class="edit-textarea" id="a-${r}-${c}" maxlength="3000" data-a="${r}-${c}" placeholder="Type the answer here...">${safeText(q.answer)}</textarea>
+        <div class="empty-note" style="margin-top:7px">${q.used?'Already used this game':'Not yet played'}</div>
+      </div>`;
+    }));
+    html+=`</div>`;
+    target.innerHTML=html;
+    target.querySelectorAll("[data-category]").forEach(input=>input.addEventListener("input",e=>{
+      b.categories[Number(e.target.dataset.category)]=e.target.value;saveState();
+      const labels=target.querySelectorAll(".q-editor-head span:first-child");
+      labels.forEach((el,index)=>{const c=index%5;el.textContent=b.categories[c]||`CATEGORY ${c+1}`;});
+    }));
+    target.querySelectorAll("[data-q]").forEach(input=>input.addEventListener("input",e=>{
+      const [r,c]=e.target.dataset.q.split("-").map(Number);b.questions[r][c].question=e.target.value;saveState();
+    }));
+    target.querySelectorAll("[data-a]").forEach(input=>input.addEventListener("input",e=>{
+      const [r,c]=e.target.dataset.a.split("-").map(Number);b.questions[r][c].answer=e.target.value;saveState();
+    }));
+    if(focusCell){setTimeout(()=>{const el=document.getElementById("focus-question");el?.scrollIntoView({block:"center",behavior:"smooth"});el?.querySelector("textarea")?.focus();},80);}
+  }
+
+  function exportGame(){
+    const payload={...clone(state),exportedAt:new Date().toISOString(),app:"Doodlefuzzy Jeopardy"};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="jeopardy-game-backup.json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+    notify("Game backup downloaded.");
+  }
+  function importGame(file){
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const data=JSON.parse(reader.result);
+        if(!data || !Array.isArray(data.boards) || data.boards.length!==2) throw new Error("This does not look like a Jeopardy backup.");
+        state=loadImported(data);undoStack=[];current=null;answerShown=false;saveState();render();notify("Game backup imported.");
+      }catch(e){alert(e.message || "Could not import this file.");}
+    };
+    reader.readAsText(file);
+  }
+  function loadImported(data){
+    const clean=clone(DEFAULTS);
+    clean.players=DEFAULTS.players.map((_,i)=>String(data.players?.[i]??`Player ${i+1}`).slice(0,32));
+    clean.scores=DEFAULTS.scores.map((_,i)=>Number.isFinite(Number(data.scores?.[i]))?Number(data.scores[i]):0);
+    clean.boards=DEFAULTS.boards.map((def,b)=>{
+      const src=data.boards[b]||{};
+      def.title=String(src.title||def.title).slice(0,60);
+      def.categories=def.categories.map((x,c)=>String(src.categories?.[c]??x).slice(0,50));
+      def.questions=def.questions.map((row,r)=>row.map((q,c)=>({
+        question:String(src.questions?.[r]?.[c]?.question??"").slice(0,3000),
+        answer:String(src.questions?.[r]?.[c]?.answer??"").slice(0,3000),
+        used:Boolean(src.questions?.[r]?.[c]?.used)
+      })));
+      return def;
+    });
+    return clean;
+  }
+
+  document.getElementById("undoBtn").addEventListener("click",undo);
+  document.getElementById("editBtn").addEventListener("click",()=>openEditor(activeBoard));
+  document.getElementById("exportBtn").addEventListener("click",exportGame);
+  document.getElementById("importBtn").addEventListener("click",()=>document.getElementById("importFile").click());
+  document.getElementById("importFile").addEventListener("change",e=>{const f=e.target.files?.[0];if(f)importGame(f);e.target.value="";});
+  document.getElementById("resetBtn").addEventListener("click",()=>{
+    if(!confirm("Reset all scores to zero and make every question available again? Your player names and question content will be kept."))return;
+    snapshot();state.scores=[0,0,0,0];state.boards.forEach(b=>b.questions.flat().forEach(q=>q.used=false));
+    current=null;answerShown=false;saveState();render();notify("Scores and used questions reset.");
+  });
+  document.getElementById("fullscreenBtn").addEventListener("click",async()=>{
+    try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}
+    catch(_){notify("Full screen is not available in this browser.");}
+  });
+  render();
+})();
+</script>
+</body>
+</html>
